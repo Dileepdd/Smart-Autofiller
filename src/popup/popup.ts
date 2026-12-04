@@ -2,7 +2,8 @@ import { clearMessage, clearTab, FILL_TAB_MESSAGE, fillErrorMessage, FillOutcome
 import { activeProfile, getEffectiveSettings, getProfileStore, sanitizeProfiles, saveProfileStore } from "../shared/profiles";
 import { exportFile, getSettings, readExportFile, saveSettings } from "../shared/settings";
 import { DATA_MODES, FillResult } from "../shared/types";
-import { recordAction } from "../shared/stats";
+import { getStats, recordAction } from "../shared/stats";
+import { dismissReviewPrompt, finishReviewPrompt, getReviewPrompt, reviewUrl, shouldAsk } from "../shared/reviewPrompt";
 import { GENERATORS } from "../shared/script";
 import { initOptionsLayout, refreshOptionsLayout } from "./optionsLayout";
 import { initDatasets } from "./datasetsForm";
@@ -209,6 +210,23 @@ if (isOptionsPage) {
   initOptionsLayout();
 }
 
+/** The optional rating request: never on the options page, and only where the store link is known. */
+async function showReviewPrompt(): Promise<void> {
+  const url = reviewUrl();
+  if (isOptionsPage || !url) return;
+  const { fills } = await getStats();
+  if (!shouldAsk(await getReviewPrompt(), fills)) return;
+  const banner = byId("reviewPrompt");
+  const close = (done: Promise<void>): void => { banner.hidden = true; void done.catch(() => undefined); };
+  byId("reviewRate").addEventListener("click", () => {
+    close(finishReviewPrompt());
+    void chrome.tabs.create({ url });
+  });
+  byId("reviewLater").addEventListener("click", () => close(dismissReviewPrompt(fills)));
+  byId("reviewNever").addEventListener("click", () => close(finishReviewPrompt()));
+  banner.hidden = false;
+}
+
 async function load(): Promise<void> {
   fillForm(await getSettings());
   refreshOptionsLayout();
@@ -223,6 +241,7 @@ async function load(): Promise<void> {
   await initProfiles(() => void showProfile());
   initDatasets();
   await showProfile();
+  await showReviewPrompt().catch(() => undefined);
 }
 
 void load().catch(() => status("Could not load saved settings.", true));
