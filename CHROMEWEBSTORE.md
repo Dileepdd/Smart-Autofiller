@@ -133,13 +133,21 @@ All files are in `store/`, except the icon.
 | Store icon | `public/icons/icon-128.png` | 128×128 |
 | Screenshot 1 | `screenshots/1-fill-form.png` | 1280×800 |
 | Screenshot 2 | `screenshots/2-test-modes.png` | 1280×800 |
-| Screenshot 3 | `screenshots/3-field-menu.png` | 1280×800 |
-| Screenshot 4 | `screenshots/4-settings.png` | 1280×800 |
-| Screenshot 5 | `screenshots/5-connected-data.png` | 1280×800 |
+| Screenshot 3 | `screenshots/3-indian-ids.png` | 1280×800 |
+| Screenshot 4 | `screenshots/4-datasets.png` | 1280×800 |
+| Screenshot 5 | `screenshots/5-popup.png` | 1280×800 |
 | Small promo tile | `promo-small-440x280.png` | 440×280 |
 | Marquee promo tile | `promo-marquee-1400x560.png` | 1400×560 |
+| Promo video (YouTube link) | `video/demo.webm` | 1424×892, about 41 s |
 
-Retake the screenshots if the form behaviour or settings page changes, because they must match the current version.
+The store takes a YouTube link for the video, not a file: upload `video/demo.webm` to YouTube first.
+
+Retake the screenshots and video if the form behaviour, popup or settings page change, because they must match the current version. Both are real recordings of a browser window, with the extension pinned in the toolbar and clicked with the real mouse. On Windows, after `npm run build`:
+
+- `node store/assets/make-video.mjs --screenshots` takes the five screenshots at exactly 1280×800.
+- `node store/assets/make-video.mjs` records the demo video.
+
+The script drives the mouse and keyboard for under a minute, so leave them alone while it runs. It only ever captures the browser window it opened, and stops without saving if another window comes to the front.
 
 ## Privacy practices
 

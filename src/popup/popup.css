@@ -304,8 +304,9 @@ body:not(.is-options) .group, body:not(.is-options) .field-help, body:not(.is-op
   cursor: pointer;
 }
 .secondary:hover { background: var(--hover); }
-.actions { display: flex; gap: 8px; }
-.actions .secondary { flex: 1; }
+/* Two buttons per row: four in one row wrapped their labels over three lines. */
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions .secondary { flex: 1 1 calc(50% - 4px); margin-top: 0; white-space: nowrap; }
 
 .review { margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; color: var(--muted); }
 .review p { margin: 0; }

@@ -48,3 +48,13 @@ describe("toast", () => {
     expect(collectFields(document)).toEqual([]);
   });
 });
+
+describe("toast tone", () => {
+  it("shows a check for a success and none for a plain note, with the same text", () => {
+    showToast("7 fields filled", "success");
+    expect(host()?.shadowRoot?.querySelector("svg")).not.toBeNull();
+    expect(shown()).toBe("7 fields filled");
+    showToast("Nothing to copy yet. Fill the form first.");
+    expect(host()?.shadowRoot?.querySelector("svg")).toBeNull();
+  });
+});

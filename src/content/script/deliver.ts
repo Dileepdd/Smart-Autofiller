@@ -36,7 +36,7 @@ export async function handleScript({ framework, output, csv }: ScriptMessage): P
   if (output === "text") return { done: true, text: generator.steps(actions) };
   if (output === "copy") {
     const copied = await copyText(generator.steps(actions));
-    showToast(copied ? `Copied ${generator.name} steps for ${fields}` : "Could not copy. Try the popup's Copy test script button.");
+    showToast(copied ? `Copied ${generator.name} steps for ${fields}` : "Could not copy. Try the popup's Copy test script button.", copied ? "success" : "plain");
     return { done: copied };
   }
 
@@ -53,10 +53,10 @@ export async function handleScript({ framework, output, csv }: ScriptMessage): P
     const csvName = csv.name.replace(/\.(xlsx|csv|tsv|txt)$/i, "") + ".csv";
     download(`${stem}-data.${generator.extension}`, generator.file(actions, { url, csvName }), "text/plain");
     download(csvName, `﻿${csv.text}`, "text/csv");
-    showToast(`Downloaded a ${generator.name} test that runs once per row, with ${csvName}`);
+    showToast(`Downloaded a ${generator.name} test that runs once per row, with ${csvName}`, "success");
     return { done: true };
   }
   download(`${stem}.${generator.extension}`, generator.file(actions, { url }), "text/plain");
-  showToast(`Downloaded a ${generator.name} test for ${fields}`);
+  showToast(`Downloaded a ${generator.name} test for ${fields}`, "success");
   return { done: true };
 }

@@ -10,10 +10,15 @@ export const FILLS_BEFORE_ASKING = 10;
 export const FILLS_BEFORE_ASKING_AGAIN = 40;
 const MAX_ASKS = 2;
 
+/** Background to page: show the note. Page to background: what the person chose. */
+export const REVIEW_NOTE_MESSAGE = "SMART_AUTOFILL_REVIEW_NOTE";
+export const REVIEW_CHOICE_MESSAGE = "SMART_AUTOFILL_REVIEW_CHOICE";
+export type ReviewChoice = "rate" | "later" | "never";
+
 export const CHROME_REVIEW_URL = "https://chromewebstore.google.com/detail/kjhlbiidpgjdpljihgncjkaoeooodmfp/reviews";
 
 export interface ReviewPromptState {
-  /** Times the person has closed the banner with "Later". */
+  /** Times it was set aside: "Later" in the popup, or shown on the page at all. */
   dismissals: number;
   /** Fill count when it was last dismissed. */
   dismissedAtFills: number;

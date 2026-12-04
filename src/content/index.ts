@@ -6,6 +6,8 @@ import { captureForm } from "./capture";
 import { handleScript } from "./script/deliver";
 import { copyText, formatReport, lastFill } from "./report";
 import { filledMessage, showToast } from "./toast";
+import { showReviewNote } from "./reviewNote";
+import { REVIEW_CHOICE_MESSAGE, REVIEW_NOTE_MESSAGE } from "../shared/reviewPrompt";
 import { undoLastFill } from "./undo";
 import { DEFAULT_SETTINGS, AutofillSettings, FillResult } from "../shared/types";
 
@@ -36,6 +38,11 @@ if (!runtime.__smartAutofillListenerInstalled) {
       sendResponse({ shown: true });
       return;
     }
+    if (message?.type === REVIEW_NOTE_MESSAGE) {
+      showReviewNote((choice) => void chrome.runtime.sendMessage({ type: REVIEW_CHOICE_MESSAGE, choice }).catch(() => undefined));
+      sendResponse({ shown: true });
+      return;
+    }
     if (message?.type === "SMART_AUTOFILL_CAPTURE") {
       sendResponse({ fields: captureForm(document) });
       return;
@@ -57,7 +64,7 @@ if (!runtime.__smartAutofillListenerInstalled) {
         return;
       }
       void copyText(formatReport(report, message.format)).then((copied) => {
-        showToast(copied ? `Copied ${report.fields.length} fields for a bug report` : "Could not copy. Try the popup's Copy button.");
+        showToast(copied ? `Copied ${report.fields.length} fields for a bug report` : "Could not copy. Try the popup's Copy button.", copied ? "success" : "plain");
         sendResponse({ copied });
       });
       return true;
@@ -79,7 +86,7 @@ if (!runtime.__smartAutofillListenerInstalled) {
     fillPage(pageSettings(message), message.datasetRow)
       .then((result) => {
         const row = result.datasetRow ? `Row ${result.datasetRow.number} of ${result.datasetRow.total} · ` : "";
-        showToast(`${row}${filledMessage(result.filled)}`);
+        showToast(`${row}${filledMessage(result.filled)}`, result.filled > 0 ? "success" : "plain");
         sendResponse(result);
       })
       .catch((error: unknown) => sendResponse(failure(String(error))))

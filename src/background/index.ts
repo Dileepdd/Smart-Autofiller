@@ -4,7 +4,8 @@ import { captureTab, clearMessage, clearTab, copyFill, scriptFill, DATASET_FILL_
 import { getEffectiveSettings, getProfileStore, saveProfileStore, selectProfile } from "../shared/profiles";
 import { getSettings, saveSettings } from "../shared/settings";
 import { DATA_MODES, DataMode, FillResult, ReportFormat, ScriptFramework } from "../shared/types";
-import { recordAction, recordFill } from "../shared/stats";
+import { getStats, recordAction, recordFill } from "../shared/stats";
+import { dismissReviewPrompt, finishReviewPrompt, getReviewPrompt, REVIEW_CHOICE_MESSAGE, REVIEW_NOTE_MESSAGE, reviewUrl, shouldAsk } from "../shared/reviewPrompt";
 import { libraryFor } from "../shared/valueLibrary";
 
 const NAME = "Smart Autofill";
@@ -290,6 +291,18 @@ async function rowFor(tabId: number, request: RowRequest | undefined, enabled: b
   return { headers: dataset.headers, values: dataset.rows[chosen.index], number: chosen.index + 1, total: dataset.rows.length };
 }
 
+/**
+ * The optional rating request, at most twice. Showing it counts as asked, so a note that is
+ * ignored or lost to a page change never comes back on every fill.
+ */
+async function askForRating(tabId: number): Promise<void> {
+  if (!reviewUrl()) return;
+  const { fills } = await getStats();
+  if (!shouldAsk(await getReviewPrompt(), fills)) return;
+  await dismissReviewPrompt(fills);
+  await chrome.tabs.sendMessage(tabId, { type: REVIEW_NOTE_MESSAGE });
+}
+
 /** Runs a fill and leaves its result on the icon, where it survives the popup closing. */
 async function fillAndReport(tabId: number, request?: RowRequest): Promise<FillOutcome> {
   await showOnIcon(tabId, "…", `${NAME}: filling`);
@@ -302,7 +315,11 @@ async function fillAndReport(tabId: number, request?: RowRequest): Promise<FillO
       return { error: row };
     }
     const result = await fillTab(tabId, settings, row);
-    if (result.stats) quietly(recordFill(result.stats, settings.dataMode, result.errors + result.unsupported));
+    if (result.stats) {
+      const recorded = recordFill(result.stats, settings.dataMode, result.errors + result.unsupported);
+      // Popup users see the request in the popup; one-click users get a note on the page instead.
+      quietly(settings.fillOnOpen && result.filled > 0 ? recorded.then(() => askForRating(tabId)) : recorded);
+    }
     await showResult(tabId, result, settings.dataMode);
     return { result };
   } catch (error) {
@@ -316,7 +333,15 @@ chrome.action.onClicked.addListener(async ({ id: tabId }) => {
   if (tabId !== undefined) await fillAndReport(tabId);
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === REVIEW_CHOICE_MESSAGE) {
+    // Only from this extension's own note, never from a web page.
+    if (sender.id !== chrome.runtime.id) return;
+    const url = reviewUrl();
+    if (message.choice === "rate" && url) quietly(finishReviewPrompt().then(() => chrome.tabs.create({ url, index: (sender.tab?.index ?? 0) + 1 }).then(() => undefined)));
+    else if (message.choice === "never") quietly(finishReviewPrompt());
+    return;
+  }
   if (message?.type === DATASET_SAVE_MESSAGE) {
     void saveFormAsRow(message.tabId).then(() => sendResponse({ saved: true }));
     return true;

@@ -24,3 +24,19 @@ describe("rating request", () => {
     expect(migrateReviewPrompt({ dismissals: "x", dismissedAtFills: -1, done: "yes" })).toEqual(fresh);
   });
 });
+
+describe("rating note on the page", () => {
+  it("appears in its own corner element and removes itself if ignored", async () => {
+    const { vi } = await import("vitest");
+    const { showReviewNote, REVIEW_HOST_ID } = await import("../src/content/reviewNote");
+    vi.useFakeTimers();
+    const choose = vi.fn();
+    showReviewNote(choose);
+    expect(document.getElementById(REVIEW_HOST_ID)).not.toBeNull();
+    expect(document.getElementById("smart-autofill-toast")).toBeNull();
+    vi.advanceTimersByTime(15_000);
+    expect(document.getElementById(REVIEW_HOST_ID)).toBeNull();
+    expect(choose).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+});
