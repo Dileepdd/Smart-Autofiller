@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Create your account</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<form>
+  <h1>Create your account</h1>
+  <p class="sub">Start your free trial. No card needed.</p>
+  <div class="grid">
+    <div class="field"><label for="first">First name</label><input id="first" name="firstName" required pattern="[A-Za-z][A-Za-z '\-]{1,39}" data-error="Letters only"></div>
+    <div class="field"><label for="last">Last name</label><input id="last" name="lastName" required pattern="[A-Za-z][A-Za-z '\-]{1,39}" data-error="Letters only"></div>
+    <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" required data-error="Enter a valid email"></div>
+    <div class="field"><label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" required pattern="[0-9 +\-]{10,15}" data-error="10 digits"></div>
+    <div class="field"><label for="company">Company name</label><input id="company" name="company" maxlength="40" data-error="Too long"></div>
+    <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="18" max="65" required data-error="18 to 65"></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city" required></div>
+    <div class="field"><label for="postal">Postal code</label><input id="postal" name="postalCode" required pattern="[0-9]{6}" data-error="6 digits"></div>
+    <div class="field"><label for="country">Country</label><select id="country" name="country" required><option value="">Select</option><option>India</option><option>United States</option><option>United Kingdom</option><option>Germany</option><option>Australia</option></select></div>
+    <div class="field"><label for="website">Website</label><input id="website" name="website" type="url" data-error="Enter a full URL"></div>
+  </div>
+  <div class="foot"><button type="submit">Create account</button></div>
+</form>
+<script src="validate.js"></script>
+</body></html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New lead</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<form>
+  <h1>Add a lead</h1>
+  <p class="sub">Sales CRM · new contact</p>
+  <div class="grid">
+    <div class="field"><label for="first">First name</label><input id="first" name="firstName"></div>
+    <div class="field"><label for="last">Last name</label><input id="last" name="lastName"></div>
+    <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email"></div>
+    <div class="field"><label for="company">Company</label><input id="company" name="company"></div>
+    <div class="field"><label for="plan">Plan</label><select id="plan" name="plan"><option value="">Select</option><option>Starter</option><option>Team</option><option>Enterprise</option></select></div>
+    <div class="field"><label for="city">City</label><input id="city" name="city"></div>
+  </div>
+  <div class="foot"><button type="submit">Save lead</button></div>
+</form>
+<script src="validate.js"></script>
+</body></html>

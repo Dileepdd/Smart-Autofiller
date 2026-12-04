@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>KYC details</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<form data-mark="ok">
+  <h1>Complete your KYC</h1>
+  <p class="sub">Each field checks the official format.</p>
+  <div class="grid">
+    <div class="field"><label for="name">Full name (as on PAN)</label><input id="name" name="fullName" required></div>
+    <div class="field"><label for="pan">PAN</label><input id="pan" name="pan" required pattern="[A-Z]{5}[0-9]{4}[A-Z]" data-error="Format AAAAA9999A"></div>
+    <div class="field"><label for="aadhaar">Aadhaar number</label><input id="aadhaar" name="aadhaar" required pattern="[2-9][0-9]{3} ?[0-9]{4} ?[0-9]{4}" data-error="12 digits"></div>
+    <div class="field"><label for="gstin">GSTIN</label><input id="gstin" name="gstin" required pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]" data-error="15 characters"></div>
+    <div class="field"><label for="ifsc">IFSC code</label><input id="ifsc" name="ifsc" required pattern="[A-Z]{4}0[A-Z0-9]{6}" data-error="Format ABCD0123456"></div>
+    <div class="field"><label for="account">Bank account number</label><input id="account" name="bankAccount" required pattern="[0-9]{9,18}" data-error="9 to 18 digits"></div>
+    <div class="field"><label for="upi">UPI ID</label><input id="upi" name="upi" required pattern="[A-Za-z0-9.\-_]{2,}@[A-Za-z]{2,}" data-error="name@bank"></div>
+    <div class="field"><label for="mobile">Mobile number</label><input id="mobile" name="mobile" type="tel" required pattern="(\+91[ \-]?)?[6-9][0-9]{4} ?[0-9]{5}" data-error="10 digits"></div>
+  </div>
+  <div class="foot"><button type="submit">Verify</button></div>
+</form>
+<script src="validate.js"></script>
+</body></html>
