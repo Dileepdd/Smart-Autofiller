@@ -154,7 +154,8 @@ static class Recorder {
   }
 
   static void Press(string combo) {
-    var keys = combo.ToLower().Split('+').Select(k => k == "alt" ? (byte)0x12 : k == "shift" ? (byte)0x10 : k == "ctrl" ? (byte)0x11 : (byte)char.ToUpper(k[0])).ToList();
+    var names = new Dictionary<string, byte> { { "alt", 0x12 }, { "shift", 0x10 }, { "ctrl", 0x11 }, { "down", 0x28 }, { "up", 0x26 }, { "right", 0x27 }, { "left", 0x25 }, { "enter", 0x0D }, { "esc", 0x1B } };
+    var keys = combo.ToLower().Split('+').Select(k => names.ContainsKey(k) ? names[k] : (byte)char.ToUpper(k[0])).ToList();
     foreach (var k in keys) { keybd_event(k, 0, 0, UIntPtr.Zero); Thread.Sleep(40); }
     for (int i = keys.Count - 1; i >= 0; i--) { keybd_event(keys[i], 0, 2, UIntPtr.Zero); Thread.Sleep(40); }
   }

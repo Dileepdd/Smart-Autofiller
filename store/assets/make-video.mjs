@@ -6,6 +6,8 @@
 //   node store/assets/make-video.mjs --calibrate   saves one frame, to check where the icon is
 //   node store/assets/make-video.mjs               -> store/video/demo.webm
 //   node store/assets/make-video.mjs --screenshots -> store/screenshots/*.png, 1280x800 at 100% scale
+//   node store/assets/make-video.mjs --options     -> store/video/options.webm, a tour of the menus
+//   node store/assets/make-video.mjs --menus-calibrate   saves stills of each menu, to place menuPoints()
 import { spawn, execFileSync } from "node:child_process";
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
@@ -18,7 +20,9 @@ import { chromium } from "../../e2e/node_modules/playwright/index.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const DIST = join(root, "dist");
-const OUT = join(root, "store/video/demo.webm");
+const optionsTour = process.argv.includes("--options");
+const menusCalibrate = process.argv.includes("--menus-calibrate");
+const OUT = join(root, optionsTour ? "store/video/options.webm" : "store/video/demo.webm");
 const PORT = 4183;
 const FPS = 25;
 const calibrate = process.argv.includes("--calibrate");
@@ -140,6 +144,14 @@ const readRect = async () => {
   if (rest[4] !== "browser") throw new Error("the front window is not the recording browser");
   return rest.slice(0, 4).map(Number);
 };
+if (optionsTour || menusCalibrate || screenshots) {
+  // Against the right edge of the screen, so Chrome opens the icon's menu leftwards, inside the window.
+  const screenRight = await page.evaluate(() => screen.availLeft + screen.availWidth);
+  const { bounds } = await cdp.send("Browser.getWindowBounds", { windowId });
+  // A small gap: too little room on the right for a menu, and nothing hangs off the screen.
+  await cdp.send("Browser.setWindowBounds", { windowId, bounds: { left: screenRight - bounds.width - 24 } });
+  await sleep(400);
+}
 let rect = await readRect();
 if (rect[2] !== WIDTH || rect[3] !== HEIGHT) {
   // The window's invisible resize border is part of its size: grow it until the visible part fits exactly.
@@ -157,8 +169,50 @@ const icon = { x: wx + ww - Math.round(ICON_FROM_RIGHT * dpr), y: wy + Math.roun
 /** A resting spot over the page, away from the form. */
 const rest = (fx, fy) => ({ x: wx + Math.round(ww * fx), y: wy + Math.round(wh * fy) });
 
+/**
+ * Where menu items appear, in CSS pixels, read from --menus-calibrate stills. Chrome draws these menus
+ * itself, so they only move if Chrome's layout or the extension's menu items change.
+ */
+function menuPoints() {
+  const css = (x, y) => ({ x: Math.round(x * dpr), y: Math.round(y * dpr) });
+  const fromIcon = (dx, y) => ({ x: icon.x + css(dx, 0).x, y: wy + css(0, y).y });
+  const fromLeft = (x, y) => ({ x: wx + css(x, 0).x, y: wy + css(0, y).y });
+  const fromRight = (x, y) => ({ x: wx + ww - css(x, 0).x, y: wy + css(0, y).y });
+  return {
+    fillingOptions: fromIcon(-252, 179),
+    requiredOnly: fromIcon(-442, 235),
+    cityField: fromLeft(240, 528),
+    fieldEntry: fromLeft(400, 458),
+    fillThisField: fromLeft(717, 442),
+    pageSpot: fromRight(90, 672),
+    testData: fromIcon(-252, 151),
+    pageEntry: fromRight(333, 573),
+    fillFromDataset: fromRight(664, 574),
+    nextRow: fromRight(456, 574),
+    sameRow: fromRight(438, 602)
+  };
+}
+
 const frames = join(work, "frames");
-if (calibrate) {
+if (menusCalibrate) {
+  // Opens each menu and saves a still, to read where its items are.
+  await send("pin");
+  const dir = join(root, "store/video");
+  const save = (name) => send(`shot ${join(dir, name)} ${wx} ${wy} ${ww} ${wh}`);
+  const at = menuPoints();
+  await useSettings({ country: "IN" }, DATASET);
+  await send(`move ${at.pageSpot.x} ${at.pageSpot.y} 400`);
+  await send("rclick");
+  await sleep(900);
+  await send(`move ${at.pageEntry.x} ${at.pageEntry.y} 400`);
+  await sleep(900);
+  await send(`move ${at.fillFromDataset.x + 60} ${at.pageEntry.y} 300`);
+  await send(`move ${at.fillFromDataset.x} ${at.fillFromDataset.y} 300`);
+  await sleep(900);
+  await save("m7-dataset-submenu.png");
+  await send("keys esc"); await sleep(200); await send("keys esc"); await sleep(200); await send("keys esc");
+  await send("unpin");
+} else if (calibrate) {
   await send(`move ${icon.x} ${icon.y} 300`);
   await send(`start ${frames} ${wx} ${wy} ${ww} ${wh} 5`);
   await sleep(700);
@@ -173,7 +227,7 @@ if (calibrate) {
 } else {
   await send("pin");
   try {
-    await recordDemo();
+    await (optionsTour ? recordOptions() : recordDemo());
   } catch (error) {
     // Never keep frames of whatever else was on screen.
     await send("stop").catch(() => {});
@@ -244,20 +298,24 @@ async function takeScreenshots() {
   await sleep(500);
   await shot("4-datasets.png", "Load a CSV or Excel file, and each click fills the next row.");
 
-  // The popup, for people who turn off filling on click.
-  await useSettings({ country: "IN", fillOnOpen: false });
+  // The icon's own menu, with Filling options open. The cursor is never drawn in stills.
+  await useSettings({ country: "IN" });
   await page.goto("http://app.example.test/signup");
   await sleep(600);
-  await send(`move ${icon.x} ${icon.y} 500`);
-  await send("click");
-  await sleep(1200);
-  // "Fill Entire Page" sits under the icon, at this offset in CSS pixels (found by calibration).
-  await send(`move ${icon.x - Math.round(145 * dpr)} ${icon.y + Math.round(87 * dpr)} 500`);
-  await sleep(200);
-  await send("click");
-  await sleep(1500);
-  await page.evaluate(() => document.querySelectorAll("input").forEach((i) => i.dispatchEvent(new Event("blur"))));
-  await shot("5-popup.png", "Or use the popup: see what was filled, undo, or copy a test script.");
+  await clickIcon();
+  await sleep(2800);
+  const at = menuPoints();
+  await send(`move ${icon.x} ${icon.y} 400`);
+  await send("rclick");
+  await sleep(700);
+  await send(`move ${at.fillingOptions.x} ${at.fillingOptions.y} 500`);
+  await sleep(900);
+  await send("caption Right-click the icon for test data modes and filling options.");
+  await sleep(150);
+  await send(`shot ${join(dir, "5-menu.png")} ${wx} ${wy} ${ww} ${wh}`);
+  await send("caption");
+  await send("keys esc"); await sleep(200); await send("keys esc");
+  console.log("wrote 5-menu.png");
 }
 
 // ---------- the demo ----------
@@ -325,6 +383,97 @@ async function recordDemo() {
   await send("stop");
 }
 
+async function recordOptions() {
+  const caption = (text) => send(`caption ${text}`);
+  const at = menuPoints();
+  const glide = (point, ms = 600) => send(`move ${point.x} ${point.y} ${ms}`);
+  // The empty margin: resting over a field shows Chrome's "Please fill out this field" tooltip.
+  const p = rest(0.93, 0.6);
+  await glide(p, 10);
+  await send(`start ${frames} ${wx} ${wy} ${ww} ${wh} ${FPS}`);
+
+  await caption("Right-click the icon for more options");
+  await sleep(1200);
+  await glide(icon, 700);
+  await send("rclick");
+  await sleep(900);
+  await caption("Test data: valid, invalid, minimum, maximum, edge cases");
+  await glide(at.testData, 500);
+  await sleep(2600);
+  await caption("Filling options");
+  await glide({ x: at.testData.x, y: at.fillingOptions.y }, 300);
+  await sleep(1500);
+  await caption("Turn on Required fields only");
+  await glide({ x: at.requiredOnly.x + 120, y: at.fillingOptions.y }, 300);
+  await glide(at.requiredOnly, 400);
+  await sleep(900);
+  await send("click");
+  await sleep(700);
+  await caption("Only required fields are filled. Optional ones stay empty.");
+  await clickIcon();
+  await sleep(3200);
+
+  await useSettings({ country: "IN" });
+  await page.evaluate(() => window.__reset());
+  await caption("Right-click any field to fill just that one");
+  await glide(at.cityField, 700);
+  await sleep(300);
+  await send("rclick");
+  await sleep(900);
+  await glide({ x: at.fieldEntry.x - 80, y: at.fieldEntry.y }, 400);
+  await glide(at.fieldEntry, 300);
+  await sleep(1000);
+  await glide({ x: at.fillThisField.x - 40, y: at.fieldEntry.y }, 300);
+  await glide(at.fillThisField, 300);
+  await caption("Fill this field, or pick a ready-made test value");
+  await sleep(2600);
+  await send("click");
+  await sleep(300);
+  await glide(p, 500);
+  await sleep(1800);
+
+  await useSettings({ country: "IN" }, DATASET);
+  await caption("With a CSV or Excel dataset, right-click the page");
+  await glide(p, 400);
+  await page.goto("http://crm.example.test/lead");
+  await sleep(1000);
+  await glide(at.pageSpot, 600);
+  await send("rclick");
+  await sleep(900);
+  await glide(at.pageEntry, 500);
+  await sleep(700);
+  await glide({ x: at.fillFromDataset.x + 60, y: at.pageEntry.y }, 300);
+  await glide(at.fillFromDataset, 300);
+  await sleep(700);
+  await glide(at.nextRow, 400);
+  await caption("Next row fills the next record from your file");
+  await sleep(1300);
+  await send("click");
+  await sleep(2600);
+
+  await page.evaluate(() => window.__reset());
+  await caption("Same row again repeats the last record, to retest one case");
+  await glide(at.pageSpot, 600);
+  await send("rclick");
+  await sleep(900);
+  await glide(at.pageEntry, 500);
+  await sleep(600);
+  await glide({ x: at.fillFromDataset.x + 60, y: at.pageEntry.y }, 300);
+  await glide(at.fillFromDataset, 300);
+  await sleep(600);
+  await glide({ x: at.nextRow.x, y: at.fillFromDataset.y }, 300);
+  await glide(at.sameRow, 300);
+  await sleep(1200);
+  await send("click");
+  await sleep(2800);
+
+  await caption("Everything runs in your browser. Nothing is sent anywhere.");
+  await glide(p, 600);
+  await sleep(2600);
+  await caption("");
+  await send("stop");
+}
+
 /** Lays the frames on a steady clock by their capture times, then encodes VP9 WebM. */
 async function encode() {
   if (existsSync(join(frames, "interrupted"))) throw new Error("another window came to the front during recording: nothing was saved. Run it again.");
@@ -342,5 +491,5 @@ async function encode() {
   }
   ff.stdin.end();
   await new Promise((r) => ff.on("close", r));
-  console.log(`wrote store/video/demo.webm (${(total / 1000).toFixed(1)} s)`);
+  console.log(`wrote ${OUT} (${(total / 1000).toFixed(1)} s)`);
 }

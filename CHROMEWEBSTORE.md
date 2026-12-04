@@ -135,10 +135,11 @@ All files are in `store/`, except the icon.
 | Screenshot 2 | `screenshots/2-test-modes.png` | 1280×800 |
 | Screenshot 3 | `screenshots/3-indian-ids.png` | 1280×800 |
 | Screenshot 4 | `screenshots/4-datasets.png` | 1280×800 |
-| Screenshot 5 | `screenshots/5-popup.png` | 1280×800 |
+| Screenshot 5 | `screenshots/5-menu.png` | 1280×800 |
 | Small promo tile | `promo-small-440x280.png` | 440×280 |
 | Marquee promo tile | `promo-marquee-1400x560.png` | 1400×560 |
 | Promo video (YouTube link) | `video/demo.webm` | 1424×892, about 41 s |
+| Options tour (YouTube or landing page) | `video/options.webm` | 1442×900, about 54 s |
 
 The store takes a YouTube link for the video, not a file: upload `video/demo.webm` to YouTube first.
 
@@ -146,6 +147,8 @@ Retake the screenshots and video if the form behaviour, popup or settings page c
 
 - `node store/assets/make-video.mjs --screenshots` takes the five screenshots at exactly 1280×800.
 - `node store/assets/make-video.mjs` records the demo video.
+- `node store/assets/make-video.mjs --options` records the options tour: test data modes, Required fields only, Fill this field, and dataset Next row and Same row again, all through the real right-click menus.
+- `node store/assets/make-video.mjs --menus-calibrate` saves a still of each menu. Use it to update `menuPoints()` if Chrome or the extension's menus change.
 
 The script drives the mouse and keyboard for under a minute, so leave them alone while it runs. It only ever captures the browser window it opened, and stops without saving if another window comes to the front.
 
